@@ -49,9 +49,10 @@ export class GroupFactory {
    * @param {object} savedGroup
    * @param {Function} findStudent Finds a student by ID.
    * @param {Function} findCourse Finds a course by code.
+   * @param {object|null} logger Optional LoggingObserver.
    * @returns {StudyGroup}
    */
-  restore(savedGroup, findStudent, findCourse) {
+  restore(savedGroup, findStudent, findCourse, logger = null) {
     if (!savedGroup || typeof savedGroup !== 'object') {
       throw new Error('Invalid saved group data.');
     }
@@ -91,16 +92,12 @@ export class GroupFactory {
       maxMembers: savedGroup.maxMembers
     });
 
-    // Add the organiser first.
-    group.addMember(organiser);
-
-    // Restore the other members and attach them as observers.
+    // Restore only members recorded in memberIds.
+    // This prevents a departed organiser from being added again.
     for (const memberId of savedGroup.memberIds) {
-      if (memberId === savedGroup.organiserId) {
-        continue;
-      }
-
-      const member = findStudent(memberId);
+      const member = memberId === savedGroup.organiserId
+        ? organiser
+        : findStudent(memberId);
 
       if (!member) {
         throw new Error(`Saved group member ${memberId} not found.`);
@@ -133,6 +130,11 @@ export class GroupFactory {
     // Restore closed status after restoring members.
     if (savedGroup.closed === true) {
       group.markClosedOnRestore(FACTORY_KEY);
+    }
+
+    // Attach the logging observer when one is provided.
+    if (logger) {
+      group.attach(logger);
     }
 
     // Ensure the next new group gets an unused ID.
