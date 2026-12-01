@@ -1,3 +1,5 @@
+import { StudySession } from './StudySession.js';
+
 /**
  * One study group, and the Subject in the Observer pattern. Owner: Era.
  * It checks its own rules (join, leave, add session) because it owns the data they need.
@@ -40,39 +42,136 @@ export class StudyGroup {
   get members() { return [...this.#members]; }
   get sessions() { return [...this.#sessions]; }
 
-  /** Errors: group closed, group full, already a member. Then adds the student and attach(student). */
-  addMember(student) { throw new Error('Not implemented yet: StudyGroup.addMember (Era)'); }
-
   /**
-   * Error: not a member. Removes and detach(student).
-   * If the student is the organiser: #close(), then #notifyObservers('Group closed').
+   * Lets a student into the group, then subscribes them to its news.
+   * Errors: group closed, group full, already a member.
+   * @param {Student} student
    */
-  removeMember(student) { throw new Error('Not implemented yet: StudyGroup.removeMember (Era)'); }
+  addMember(student) {
+    if (this.#closed) throw new Error('This group is closed.');
+    if (this.isMember(student)) throw new Error('You are already a member of this group.');
+    if (this.isFull()) throw new Error('This group is full.');
+    this.#members.push(student);
+    this.attach(student);
+  }
 
   /**
-   * Errors: not the organiser, group closed, start not in the future.
-   * Creates the session, stores it, then #notifyObservers('New session on ...').
+   * Subscribes an observer. Public so that other observers, such as a LoggingObserver,
+   * can listen without being members.
+   * @param {GroupObserver} observer
+   */
+  attach(observer) {
+    if (!this.#observers.includes(observer)) this.#observers.push(observer);
+  }
+
+  /** @param {GroupObserver} observer */
+  detach(observer) {
+    this.#observers = this.#observers.filter((o) => o !== observer);
+  }
+
+  /** @param {Student} student */
+  isMember(student) {
+    return this.#members.some((m) => m.id === student.id);
+  }
+
+  /** True when the group has reached its own limit (maxMembers). */
+  isFull() {
+    return this.#members.length >= this.#maxMembers;
+  }
+
+  isClosed() {
+    return this.#closed;
+  }
+
+  /** @param {Student} student */
+  isOrganiser(student) {
+    return this.#organiser.id === student.id;
+  }
+
+  /**
+   * Takes a student out of the group and unsubscribes them first, so a leaving organiser
+   * gets no message about their own action.
+   * If the student is the organiser, the group closes and the remaining members are told.
+   * Error: not a member.
+   * @param {Student} student
+   */
+  removeMember(student) {
+    if (!this.isMember(student)) throw new Error('You are not a member of this group.');
+    this.#members = this.#members.filter((m) => m.id !== student.id);
+    this.detach(this.#observers.find((o) => o.id === student.id) ?? student);
+    if (this.isOrganiser(student)) {
+      this.#close();
+      this.#notifyObservers('Group closed: the organiser left the group.');
+    }
+  }
+
+  /**
+   * Schedules a session and tells every observer.
+   * Errors: not the organiser, group closed, start not in the future, no location.
+   * @param {Student} by who is asking
+   * @param {Date} start
+   * @param {string} location
    * @returns {StudySession}
    */
-  addSession(by, start, location) { throw new Error('Not implemented yet: StudyGroup.addSession (Era)'); }
+  addSession(by, start, location) {
+    if (!this.isOrganiser(by)) throw new Error('Only the organiser can add sessions.');
+    if (this.#closed) throw new Error('This group is closed.');
+    if (!(start instanceof Date) || Number.isNaN(start.getTime())) throw new Error('Pick a date and a start time.');
+    if (start <= this.#now()) throw new Error('The start time must be in the future.');
+    const place = String(location ?? '').trim();
+    if (!place) throw new Error('Add a location, for example a room or “Online”.');
 
-  /** @param {GroupObserver} observer */
-  attach(observer) { throw new Error('Not implemented yet: StudyGroup.attach (Era)'); }
+    const session = new StudySession(start, place);
+    this.#sessions.push(session);
+    this.#sessions.sort((a, b) => a.start - b.start);
+    this.#notifyObservers(`New session on ${StudyGroup.formatStart(start)} · ${place}`);
+    return session;
+  }
 
-  /** @param {GroupObserver} observer */
-  detach(observer) { throw new Error('Not implemented yet: StudyGroup.detach (Era)'); }
+  /** Sessions that have not started yet, soonest first. */
+  upcomingSessions() {
+    const now = this.#now();
+    return this.#sessions.filter((s) => s.start > now);
+  }
 
-  isMember(student) { throw new Error('Not implemented yet: StudyGroup.isMember (Era)'); }
+  /**
+   * Puts back a saved session without checks or notifications.
+   * Used only by GroupFactory.restore().
+   */
+  restoreSession(key, start, location) {
+    if (key !== FACTORY_KEY) throw new Error('Only GroupFactory can restore sessions.');
+    this.#sessions.push(new StudySession(start, location));
+    this.#sessions.sort((a, b) => a.start - b.start);
+  }
 
-  isFull() { throw new Error('Not implemented yet: StudyGroup.isFull (Era)'); }
+  /**
+   * Marks a group that was saved as closed. Used only by GroupFactory.restore(),
+   * after the remaining members have been added back.
+   */
+  markClosedOnRestore(key) {
+    if (key !== FACTORY_KEY) throw new Error('Only GroupFactory can restore a closed group.');
+    this.#closed = true;
+  }
 
-  isClosed() { throw new Error('Not implemented yet: StudyGroup.isClosed (Era)'); }
+  /** "Mon 7 Dec, 10:00" */
+  static formatStart(date) {
+    const day = date.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '');
+    const time = date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+    return `${day}, ${time}`;
+  }
 
-  /** Used only by GroupFactory.restore() for a group that was saved as closed. */
-  markClosedOnRestore(key) { throw new Error('Not implemented yet: StudyGroup.markClosedOnRestore (Era)'); }
+  #close() {
+    this.#closed = true;
+  }
 
-  #close() { throw new Error('Not implemented yet: StudyGroup.#close (Era)'); }
-
-  /** Calls update(this, message) on every observer. */
-  #notifyObservers(message) { throw new Error('Not implemented yet: StudyGroup.#notifyObservers (Era)'); }
+  /** Calls update(this, message) on every observer. StudyGroup never needs to know what they are. */
+  #notifyObservers(message) {
+    for (const observer of [...this.#observers]) {
+      try {
+        observer.update(this, message);
+      } catch (error) {
+        console.error(`An observer failed to handle "${message}":`, error);
+      }
+    }
+  }
 }

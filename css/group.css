@@ -1,0 +1,80 @@
+/* Group detail screen. Owner: Era. Built from the "Group detail" mockup; uses the tokens in styles.css. */
+
+.page-group .wrap { max-width: 1040px; display: flex; flex-direction: column; gap: 24px; }
+
+.page-group .back {
+  align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: 44px;
+  font-size: 14px; font-weight: 500; color: var(--muted); text-decoration: none;
+}
+.page-group .back:hover { color: var(--ink); }
+
+.page-group header { display: flex; flex-direction: column; gap: 10px; }
+.page-group h1 { margin: 0; font-size: 34px; font-weight: 700; letter-spacing: -0.01em; }
+.page-group .sub { margin: 0; color: var(--muted); }
+
+.page-group .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.page-group .chip { font-size: 12px; font-weight: 600; padding: 4px 8px; border-radius: 6px; background: #EEF0F3; color: var(--ink); }
+.page-group .chip.course { letter-spacing: 0.04em; color: var(--accent-dark); background: var(--accent-soft); }
+.page-group .chip.open { color: var(--success); background: var(--success-soft); }
+.page-group .chip.closed { color: #4B5160; background: var(--line); }
+
+.page-group .columns { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+.page-group .col-main { flex: 2 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 20px; }
+.page-group .col-side { flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 20px; }
+
+.page-group .card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 22px; display: flex; flex-direction: column; gap: 14px;
+}
+.page-group .card.warn { border-color: #F3C9A8; }
+.page-group .card h2 { margin: 0; font-size: 20px; font-weight: 600; }
+.page-group .card .hint { margin: 0; font-size: 14px; color: var(--muted); line-height: 1.5; }
+.page-group .card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+
+.page-group .sessions { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.page-group .session { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; }
+.page-group .session .badge {
+  width: 44px; height: 44px; flex: none; border-radius: 10px; background: var(--accent-soft);
+  color: var(--accent-dark); display: flex; align-items: center; justify-content: center;
+}
+.page-group .session strong { display: block; }
+.page-group .session span { font-size: 14px; color: var(--muted); }
+
+.page-group .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 12px; }
+.page-group .field { display: flex; flex-direction: column; gap: 6px; }
+.page-group label { font-size: 14px; font-weight: 600; }
+.page-group input {
+  min-height: 46px; padding: 0 12px; border: 1px solid #C9CED6; border-radius: 10px;
+  background: var(--surface); color: var(--ink); font: inherit;
+}
+
+.page-group .bar { height: 6px; border-radius: 3px; background: #EEF0F3; overflow: hidden; }
+.page-group .bar > div { height: 100%; border-radius: 3px; background: var(--accent); }
+
+.page-group .members { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.page-group .member { display: flex; align-items: center; gap: 10px; font-weight: 500; }
+.page-group .avatar {
+  width: 34px; height: 34px; flex: none; border-radius: 17px; background: var(--line); color: var(--ink);
+  font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: center;
+}
+.page-group .avatar.me { background: var(--ink); color: #FFFFFF; }
+.page-group .member .role { margin-left: auto; font-size: 12px; font-weight: 600; color: var(--accent-dark); background: var(--accent-soft); padding: 3px 8px; border-radius: 6px; }
+
+.page-group .btn {
+  align-self: flex-start; min-height: 44px; padding: 0 18px; border-radius: 10px; border: 0;
+  background: var(--accent); color: #FFFFFF; font: inherit; font-weight: 600; cursor: pointer;
+  display: inline-flex; align-items: center; text-decoration: none;
+}
+.page-group .btn:hover { background: var(--accent-dark); }
+.page-group .btn.secondary { background: var(--surface); color: var(--ink); border: 1px solid #D5D9E0; }
+.page-group .btn.danger { background: var(--surface); color: var(--warning); border: 1px solid #C2560C; }
+.page-group .btn.danger-solid { background: #C2560C; color: #FFFFFF; }
+.page-group .btn:focus-visible, .page-group input:focus-visible, .page-group .back:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.page-group .actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+
+.page-group .alert { margin: 0; padding: 12px 14px; border-radius: 10px; font-size: 14px; }
+.page-group .alert.error { background: var(--warning-soft); color: var(--warning); }
+.page-group .alert.success { background: var(--success-soft); color: var(--success); }
+.page-group .alert.info { background: #EEF0F3; color: var(--ink-2); }
+.page-group .confirm { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 10px; background: var(--warning-soft); }
+.page-group .confirm strong { color: var(--warning); }
