@@ -4,17 +4,12 @@ title Study Group App - Class Diagram (Part 2)
 skinparam classAttributeIconSize 0
 skinparam shadowing false
 skinparam monochrome true
-skinparam linetype ortho
 skinparam nodesep 60
 skinparam ranksep 70
 
 ' ===================== Controller =====================
 
 class AppController <<GRASP Controller, Facade>> {
-  -store : DataStore
-  -auth : AuthService
-  -factory : GroupFactory
-  -manager : GroupManager
   +{static} start() : AppController
   +register(name : String, email : String, password : String) : Student
   +login(email : String, password : String) : Student
@@ -38,8 +33,6 @@ class AppController <<GRASP Controller, Facade>> {
 ' ===================== Services =====================
 
 class AuthService {
-  -students : List<Student>
-  -current : Student
   +register(name : String, email : String, password : String) : Student
   +login(email : String, password : String) : Student
   +logout() : void
@@ -52,8 +45,6 @@ class AuthService {
 }
 
 class GroupManager <<Strategy context>> {
-  -courses : List<Course>
-  -groups : List<StudyGroup>
   +addCourse(c : Course) : void
   +findCourse(code : String) : Course
   +getCourses() : List<Course>
@@ -70,7 +61,6 @@ class GroupManager <<Strategy context>> {
 
 class GroupFactory <<Simple Factory>> {
   -nextId : int
-  -logger : LoggingObserver
   +createGroup(organiser : Student, c : Course, name : String, maxMembers : int) : StudyGroup
   +restore(saved : SavedGroup, findStudent : Function, findCourse : Function) : StudyGroup
   +getNextId() : int
@@ -112,12 +102,14 @@ class StudyGroup <<Observer subject>> {
   +upcomingSessions() : List<StudySession>
   +restoreSession(key : Symbol, start : Date, location : String) : void
   +markClosedOnRestore(key : Symbol) : void
+  +{static} formatStart(d : Date) : String
   -close() : void
   -notifyObservers(message : String) : void
 }
 note left of StudyGroup
   The constructor needs FACTORY_KEY,
   so only GroupFactory can create a group.
+  Each group sets its own maxMembers (2 to 12).
 end note
 
 class Student {
@@ -136,7 +128,7 @@ class Notification <<datatype>> {
   +groupId : int
   +groupName : String
   +message : String
-  +at : Date
+  +at : String (ISO date)
   +read : boolean
 }
 
@@ -160,6 +152,10 @@ class LoggingObserver {
   -entries : List<String>
   +update(group : StudyGroup, message : String) : void
 }
+note bottom of LoggingObserver
+  Added later without changing
+  StudyGroup (Open/Closed).
+end note
 
 ' ===================== Strategy =====================
 
@@ -168,7 +164,6 @@ interface GroupFilter <<Strategy>> {
 }
 
 class CourseFilter {
-  -course : Course
   +matches(g : StudyGroup) : boolean
 }
 
@@ -180,6 +175,11 @@ class DayFilter {
   -weekday : int
   +matches(g : StudyGroup) : boolean
 }
+note bottom of DayFilter
+  Added later without changing
+  GroupManager.browseGroups()
+  (Open/Closed).
+end note
 
 ' ===================== Relationships =====================
 
@@ -202,11 +202,15 @@ GroupManager ..> GroupFilter : uses
 GroupFactory ..> StudyGroup : <<create>>
 GroupFactory --> "1" LoggingObserver : logger
 
+DataStore ..> AuthService : addStudent()
+DataStore ..> GroupManager : addCourse(), addRestoredGroup()
 DataStore ..> GroupFactory : restore()
+DataStore ..> Student : <<create>>
+DataStore ..> Course : <<create>>
 
 StudyGroup "0..*" --> "1" Course : course
 StudyGroup "0..*" --> "1" Student : organiser
-StudyGroup "0..*" --> "0..*" Student : members
+StudyGroup "0..*" --> "0..*" Student : members {members <= maxMembers}
 StudyGroup "1" *-- "0..*" StudySession : sessions
 StudyGroup --> "0..*" GroupObserver : observers
 

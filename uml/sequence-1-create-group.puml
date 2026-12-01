@@ -41,7 +41,7 @@ else course found
     GroupManager --> AppController : error(reason)
     AppController --> Student : show error
   else valid
-    create "g : StudyGroup" as g
+    create participant "g : StudyGroup" as g
     GroupFactory -> g : new StudyGroup(FACTORY_KEY, nextId, name, course, organiser, maxMembers)
 
     GroupFactory -> g : addMember(organiser)

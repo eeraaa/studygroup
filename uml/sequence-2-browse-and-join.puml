@@ -23,16 +23,15 @@ opt courseCode is not "all"
   GroupManager --> AppController : course (or null)
   deactivate GroupManager
 
-  alt course not found
+  break course not found
     AppController --> Student : error "Course not found."
-  else course found
-    create "f1 : CourseFilter" as f1
-    AppController -> f1 : new CourseFilter(course)
   end
+  create participant "f1 : CourseFilter" as f1
+  AppController -> f1 : new CourseFilter(course)
 end
 
 opt onlyWithSpace is true
-  create "f2 : HasSpaceFilter" as f2
+  create participant "f2 : HasSpaceFilter" as f2
   AppController -> f2 : new HasSpaceFilter()
 end
 
@@ -43,7 +42,7 @@ note right of AppController
 end note
 activate GroupManager
 
-loop for each group that is not closed
+loop for each group that is not closed (stops at the first filter that says false)
   GroupManager -> f1 : matches(group)
   activate f1
   f1 --> GroupManager : true / false

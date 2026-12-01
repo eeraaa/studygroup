@@ -38,12 +38,12 @@ else group found
     GroupManager --> AppController : error(reason)
     AppController --> Organiser : show error
   else ok
-    create "s : StudySession" as s
+    create participant "s : StudySession" as s
     g -> s : new StudySession(start, location)
     g -> g : sessions.add(s), sort by start
     g -> g : notifyObservers("New session on " + start + " · " + location)
 
-    loop for each observer (every member and the logger)
+    loop for each observer in observers (members such as m, and the logger)
       g -> m : update(g, message)
       activate m
       m -> m : notifications.add({groupId, groupName, message, at, read: false})

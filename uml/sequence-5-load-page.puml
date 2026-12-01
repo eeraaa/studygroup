@@ -8,23 +8,19 @@ autonumber
 actor Student
 participant Page
 participant AppController
-participant DataStore
-participant AuthService
-participant GroupManager
-participant GroupFactory <<Simple Factory>>
 
 Student -> Page : open a page
 activate Page
 Page -> AppController : start()
 activate AppController
 
-create DataStore
+create participant DataStore
 AppController -> DataStore : new DataStore()
-create GroupFactory
+create participant GroupFactory <<Simple Factory>>
 AppController -> GroupFactory : new GroupFactory()
-create GroupManager
+create participant GroupManager
 AppController -> GroupManager : new GroupManager(factory)
-create AuthService
+create participant AuthService
 AppController -> AuthService : new AuthService(store)
 
 AppController -> DataStore : load(auth, factory, manager)
@@ -46,7 +42,7 @@ end
 loop for each saved group
   DataStore -> GroupFactory : restore(savedGroup, findStudent, findCourse)
   activate GroupFactory
-  create "g : StudyGroup" as g
+  create participant "g : StudyGroup" as g
   GroupFactory -> g : new StudyGroup(FACTORY_KEY, ...)
 
   loop for each memberId
