@@ -51,6 +51,7 @@ export function renderSidebar(active) {
   const footer = document.createElement('div');
   footer.className = 'sidebar-footer';
 
+  // Log out
   const logout = document.createElement('a');
   logout.href = '../index.html';
   logout.textContent = 'Log out';
@@ -67,7 +68,30 @@ export function renderSidebar(active) {
     }
   });
 
-  footer.append(logout);
+  // Reset demo data
+  const reset = document.createElement('a');
+  reset.href = '#';
+  reset.textContent = 'Reset demo data';
+
+  reset.addEventListener('click', async (event) => {
+    event.preventDefault();
+
+    const confirmed = window.confirm(
+      'Reset all saved data and restore the original demo accounts and groups?'
+    );
+
+    if (!confirmed) return;
+
+    try {
+      const app = await AppController.start();
+      app.resetDemoData();
+      window.location.href = '../index.html';
+    } catch (error) {
+      console.error('Could not reset demo data:', error);
+    }
+  });
+
+  footer.append(logout, reset);
 
   nav.replaceChildren(brand, sectionLabel, list, footer);
 }
