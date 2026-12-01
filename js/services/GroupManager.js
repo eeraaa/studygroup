@@ -1,3 +1,4 @@
+
 /**
  * Stores courses and groups, finds them, and passes work on to the factory and the groups.
  * Owners: Dea (courses, create, find, join, leave, add session) · Artesa (browseGroups, getMyGroups).
@@ -14,32 +15,86 @@ export class GroupManager {
 
   // ---- Dea ----
 
-  addCourse(course) { throw new Error('Not implemented yet: GroupManager.addCourse (Dea)'); }
+  addCourse(course) {
+    if (!course || !course.code) {
+      throw new Error('A valid course is required.');
+    }
+
+    if (this.findCourse(course.code)) {
+      throw new Error('This course already exists.');
+    }
+
+    this.#courses.push(course);
+  }
 
   /** @returns {Course|null} */
-  findCourse(code) { throw new Error('Not implemented yet: GroupManager.findCourse (Dea)'); }
+  findCourse(code) {
+    return this.#courses.find(
+      (course) => course.code.toLowerCase() === String(code).trim().toLowerCase()
+    ) ?? null;
+  }
 
   /** @returns {Course[]} */
-  getCourses() { throw new Error('Not implemented yet: GroupManager.getCourses (Dea)'); }
+  getCourses() {
+    return [...this.#courses];
+  }
 
   /** Asks the factory for a new group, then stores it. @returns {StudyGroup} */
-  createGroup(organiser, course, name, maxMembers) { throw new Error('Not implemented yet: GroupManager.createGroup (Dea)'); }
+  createGroup(organiser, course, name, maxMembers) {
+    const group = this.#factory.createGroup(
+      organiser, course, name, maxMembers
+    );
+
+    this.#groups.push(group);
+    return group;
+  }
 
   /** Stores a group rebuilt by GroupFactory.restore() (used by DataStore). */
-  addRestoredGroup(group) { throw new Error('Not implemented yet: GroupManager.addRestoredGroup (Dea)'); }
+  addRestoredGroup(group) {
+    if (!group || group.id == null) {
+      throw new Error('A valid restored group is required.');
+    }
+
+    if (this.#groups.some((existing) => existing.id === group.id)) {
+      throw new Error('This group already exists.');
+    }
+
+    this.#groups.push(group);
+  }
 
   /** Error: "Group not found". @returns {StudyGroup} */
-  getGroup(id) { throw new Error('Not implemented yet: GroupManager.getGroup (Dea)'); }
+  getGroup(id) {
+    const group = this.#groups.find((group) => group.id === id);
+
+    if (!group) {
+      throw new Error('Group not found.');
+    }
+
+    return group;
+  }
 
   /** @returns {StudyGroup[]} every group, closed ones included (used by DataStore) */
-  getAllGroups() { throw new Error('Not implemented yet: GroupManager.getAllGroups (Dea)'); }
+  getAllGroups() {
+    return [...this.#groups];
+  }
 
-  joinGroup(student, groupId) { throw new Error('Not implemented yet: GroupManager.joinGroup (Dea)'); }
+  joinGroup(student, groupId) {
+    const group = this.getGroup(groupId);
+    group.addMember(student);
+    return group;
+  }
 
-  leaveGroup(student, groupId) { throw new Error('Not implemented yet: GroupManager.leaveGroup (Dea)'); }
+  leaveGroup(student, groupId) {
+    const group = this.getGroup(groupId);
+    group.removeMember(student);
+    return group;
+  }
 
   /** @returns {StudySession} */
-  addSession(student, groupId, start, location) { throw new Error('Not implemented yet: GroupManager.addSession (Dea)'); }
+  addSession(student, groupId, start, location) {
+    const group = this.getGroup(groupId);
+    return group.addSession(student, start, location);
+  }
 
   // ---- Artesa ----
 
