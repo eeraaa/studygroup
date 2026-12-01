@@ -84,4 +84,47 @@ All passwords are `demo1234`.
 
 ## Saved data format
 
-_Sibora fills this in: the JSON stored under the `localStorage` key `studygroups-v1`. Artesa writes the demo data in the same format._
+Everything is one JSON object under the `localStorage` key `studygroups-v1`. `DataStore.save()` writes it after every change; `DataStore.load()` reads it when a page opens. `demoData()` returns an object in exactly this format; it is used the first time the app opens, or after "Reset demo data".
+
+```js
+{
+  version: 1,
+  students: [{
+    id: 1,                                   // whole number, unique
+    name: 'Era Saqipi',
+    email: 'era@studygroups.test',           // lower case
+    salt: '9f2c…',                           // hex, from AuthService.newSalt()
+    passwordHash: '3a7b…',                   // hex, from AuthService.hashPassword(password, salt)
+    notifications: [{ groupId: 1, groupName: 'Patterns Exam Prep',
+                      message: 'New session on Thu 3 Dec, 14:00 · Library room 2',
+                      at: '2026-12-01T09:15:00.000Z', read: false }]
+  }],
+  courses: [{ code: 'NSSA-383', title: 'Software Design Principles and Patterns' }],
+  groups: [{
+    id: 1,
+    name: 'Patterns Exam Prep',
+    courseCode: 'NSSA-383',                  // must match a course
+    organiserId: 1,                          // must match a student
+    maxMembers: 6,                           // 2 to 12
+    memberIds: [1, 2, 3],                    // organiser first; never more than maxMembers
+    sessions: [{ start: '2026-12-03T13:00:00.000Z', location: 'Library room 2' }],
+    closed: false
+  }],
+  nextGroupId: 8                             // the ID the next new group gets
+}
+```
+
+How loading works: students first, then courses, then each group through `GroupFactory.restore()` (which adds the members back and attaches them as observers), then `nextGroupId`. Observers themselves are never saved. Who is logged in is kept separately in `sessionStorage` (`studygroups-current-student`), so two tabs can be two different students.
+
+**For the demo data:** passwords must be stored as a hash, never as `demo1234`. `demoData()` is `async`, so build each student like this:
+
+```js
+import { AuthService } from '../services/AuthService.js';
+
+const salt = AuthService.newSalt();
+const student = { id: 1, name: 'Era Saqipi', email: 'era@studygroups.test',
+                  salt, passwordHash: await AuthService.hashPassword('demo1234', salt),
+                  notifications: [] };
+```
+
+Session times in the demo data should be in the future, counted from today (for example `new Date(Date.now() + 2 * 86400000).toISOString()`), so they still show as upcoming on the day we present.
