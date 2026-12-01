@@ -1,0 +1,58 @@
+/*
+ * Shared styles. Owner: Dea.
+ * Colours, fonts and spacing come from the UI mockups. Only the tokens and the
+ * basic page layout are set up here; Dea builds the rest.
+ */
+:root {
+  --bg: #F5F6F8;
+  --surface: #FFFFFF;
+  --ink: #15171C;
+  --ink-2: #3D4350;
+  --muted: #5B6270;
+  --line: #E3E6EB;
+  --accent: #3B4FE0;
+  --accent-dark: #2A3BB8;
+  --accent-soft: #EEF0FD;
+  --success: #1F6B45;
+  --success-soft: #E6F4EC;
+  --warning: #9A3A06;
+  --warning-soft: #FEF1E6;
+  --font-text: "Inter", system-ui, sans-serif;
+  --font-heading: "Space Grotesk", "Inter", sans-serif;
+  --radius: 12px;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-text);
+  font-size: 15px;
+}
+
+h1, h2, h3 { font-family: var(--font-heading); }
+
+a { color: var(--accent); }
+
+.app {
+  display: flex;
+  flex-wrap: wrap;
+  min-height: 100vh;
+}
+
+.sidebar {
+  flex: 1 1 232px;
+  padding: 28px 20px;
+  background: var(--surface);
+  border-right: 1px solid var(--line);
+}
+
+.content {
+  flex: 999 1 560px;
+  min-width: 0;
+  padding: 40px clamp(16px, 4vw, 48px);
+}
+
+.placeholder { color: var(--muted); }
