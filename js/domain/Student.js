@@ -32,12 +32,34 @@ export class Student extends GroupObserver {
   get salt() { return this.#salt; }
   get passwordHash() { return this.#passwordHash; }
 
-  /** Observer: adds {groupName, message, at, read: false} to the notifications. Owner: Era. */
-  update(group, message) { throw new Error('Not implemented yet: Student.update (Era)'); }
+  /**
+   * Observer: called by StudyGroup when something happens in one of the student's groups.
+   * Stores the news in the student's inbox. Owner: Era.
+   * @param {StudyGroup} group
+   * @param {string} message
+   */
+  update(group, message) {
+    this.#notifications.push({
+      groupId: group.id,
+      groupName: group.name,
+      message,
+      at: new Date().toISOString(),
+      read: false
+    });
+  }
 
-  /** @returns notifications, newest first. Owner: Era. */
-  getNotifications() { throw new Error('Not implemented yet: Student.getNotifications (Era)'); }
+  /** @returns {{groupId:number, groupName:string, message:string, at:string, read:boolean}[]} newest first. Owner: Era. */
+  getNotifications() {
+    return [...this.#notifications].sort((a, b) => b.at.localeCompare(a.at)).map((n) => ({ ...n }));
+  }
 
   /** Owner: Era. */
-  markAllRead() { throw new Error('Not implemented yet: Student.markAllRead (Era)'); }
+  getUnreadCount() {
+    return this.#notifications.filter((n) => !n.read).length;
+  }
+
+  /** Owner: Era. */
+  markAllRead() {
+    for (const n of this.#notifications) n.read = true;
+  }
 }
