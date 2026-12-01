@@ -1,0 +1,43 @@
+/* My groups screen. Owner: Artesa. Built from the "My groups" mockup; uses the tokens in styles.css. */
+
+.page-my-groups .wrap { max-width: 1000px; display: flex; flex-direction: column; gap: 24px; }
+.page-my-groups h1 { margin: 0 0 6px; font-size: 32px; font-weight: 700; letter-spacing: -0.01em; }
+.page-my-groups .sub { margin: 0; color: var(--muted); }
+
+.page-my-groups .rows { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px; }
+.page-my-groups .row {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 18px 20px;
+  border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface);
+}
+.page-my-groups .row.closed { background: #F0F2F5; color: #4B5160; }
+.page-my-groups .row-text { flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.page-my-groups .row h2 { margin: 0; font-size: 19px; font-weight: 600; }
+.page-my-groups .row p { margin: 0; font-size: 14px; color: var(--muted); }
+
+.page-my-groups .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.page-my-groups .chip { font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 6px; background: #EEF0F3; color: var(--ink); }
+.page-my-groups .chip.course { letter-spacing: 0.04em; color: var(--accent-dark); background: var(--accent-soft); }
+.page-my-groups .chip.member { color: var(--ink-2); background: var(--bg); border: 1px solid var(--line); padding: 2px 8px; }
+.page-my-groups .chip.closed { color: #4B5160; background: var(--line); }
+
+.page-my-groups .actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.page-my-groups .btn {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 10px;
+  border: 1px solid #D5D9E0; background: var(--surface); color: var(--ink);
+  font: inherit; font-weight: 600; font-size: 14px; cursor: pointer; text-decoration: none;
+}
+.page-my-groups .btn:hover { border-color: var(--muted); }
+.page-my-groups .btn.danger { color: var(--warning); border-color: var(--line); }
+.page-my-groups .btn.danger-solid { background: #C2560C; border-color: #C2560C; color: #FFFFFF; }
+.page-my-groups button:focus-visible, .page-my-groups a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.page-my-groups .alert { margin: 0; padding: 12px 14px; border-radius: 10px; font-size: 14px; }
+.page-my-groups .alert.error { background: var(--warning-soft); color: var(--warning); }
+.page-my-groups .alert.success { background: var(--success-soft); color: var(--success); }
+.page-my-groups .empty {
+  padding: 40px 24px; text-align: center; background: var(--surface);
+  border: 1px dashed #C9CED6; border-radius: var(--radius);
+}
+.page-my-groups .empty p { margin: 4px 0; color: var(--muted); font-size: 14px; }
+.page-my-groups .empty .empty-title { color: var(--ink); font-weight: 600; font-size: 15px; }
+.page-my-groups .note { margin: 0; font-size: 13px; color: var(--muted); }
