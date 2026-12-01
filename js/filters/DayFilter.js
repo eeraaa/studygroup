@@ -13,5 +13,11 @@ export class DayFilter extends GroupFilter {
     this.#weekday = weekday;
   }
 
-  matches(group) { throw new Error('Not implemented yet: DayFilter.matches (Artesa)'); }
+  /**
+   * @param {StudyGroup} group
+   * @returns {boolean} true if one of the group's upcoming sessions is on the chosen weekday
+   */
+  matches(group) {
+    return group.upcomingSessions().some((session) => session.start.getDay() === this.#weekday);
+  }
 }

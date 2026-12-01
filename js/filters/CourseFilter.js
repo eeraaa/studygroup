@@ -10,5 +10,11 @@ export class CourseFilter extends GroupFilter {
     this.#course = course;
   }
 
-  matches(group) { throw new Error('Not implemented yet: CourseFilter.matches (Artesa)'); }
+  /**
+   * @param {StudyGroup} group
+   * @returns {boolean} true if the group belongs to the chosen course
+   */
+  matches(group) {
+    return group.course.code === this.#course.code;
+  }
 }

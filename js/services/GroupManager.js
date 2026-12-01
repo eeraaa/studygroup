@@ -104,8 +104,15 @@ export class GroupManager {
    * @param {...GroupFilter} filters
    * @returns {StudyGroup[]}
    */
-  browseGroups(...filters) { throw new Error('Not implemented yet: GroupManager.browseGroups (Artesa)'); }
+  browseGroups(...filters) {
+    return this.#groups
+      .filter((group) => !group.isClosed())
+      .filter((group) => filters.every((filter) => filter.matches(group)));
+  }
 
   /** @returns {StudyGroup[]} groups the student belongs to, closed ones included */
-  getMyGroups(student) { throw new Error('Not implemented yet: GroupManager.getMyGroups (Artesa)'); }
+  getMyGroups(student) {
+    if (!student) return [];
+    return this.#groups.filter((group) => group.isMember(student));
+  }
 }
