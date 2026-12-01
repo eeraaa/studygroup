@@ -48,10 +48,25 @@ js/observers/LoggingObserver.js     Era
 js/filters/*.js                     Artesa  Strategy
 js/data/DataStore.js                Sibora  Save and load (localStorage)
 js/data/demoData.js                 Artesa  Demo accounts, groups, sessions, notifications
-uml/*.puml                          PlantUML class diagram and sequence diagrams 1-5
+uml/class-diagram.puml              Class diagram (Part 2)
+uml/sequence-1-create-group.puml    Sequence 1: create a study group (Simple Factory)
+uml/sequence-2-browse-and-join.puml Sequence 2: browse and join a group (Strategy)
+uml/sequence-3-add-session.puml     Sequence 3: organiser adds a session (Observer)
+uml/sequence-4-leave-group.puml     Sequence 4: student leaves a group (detach and close)
 ```
 
-Every class already exists as a stub with the agreed method names. A method that is not written yet throws `Not implemented yet: Class.method (Owner)`, so you can see at once what is missing and whose it is.
+## UML diagrams
+
+The `uml/` folder has the refined Part 2 diagrams as PlantUML source: one class diagram and four sequence diagrams. To view them, open a file in VS Code with the "PlantUML" extension (Alt+D shows the preview), or paste it into https://www.plantuml.com/plantuml.
+
+## Seeing the patterns in the running app
+
+| Pattern | Try this | What you should see |
+| --- | --- | --- |
+| Simple Factory | Create a group with a name of only spaces, then with a real name | The factory rejects the first ("Enter a group name."); the second opens with you as organiser and first member |
+| Observer | Log in as Era in one tab and as Dea in another. Era adds a session to Patterns Exam Prep | Dea's Notifications page shows the new session. The browser console (F12) shows the `LoggingObserver` line |
+| Observer (closing) | Log in as Artesa and leave UML Practice Sessions, which she organises | The group closes and disappears from Browse; its members get "UML Practice Sessions was closed" |
+| Strategy | On Browse, pick a course and turn on "Only groups with free places" | Only open groups that match both filters are listed |
 
 ## Rules we agreed
 
@@ -67,7 +82,7 @@ Every class already exists as a stub with the agreed method names. A method that
 ## Git
 
 - Commit from your own account, small commits with clear messages, at least once on every day you work.
-- One branch per slice: `factory`, `observer`, `strategy`, `accounts-data`. Merge into `main` through a pull request that one teammate approves.
+- One branch per slice (`observer`, `factory`, `accounts-data`, `strategy`, `app-controller`, `uml`). Merge into `main` through a pull request that one teammate approves.
 - Never squash, force-push or rewrite history.
 
 ## Demo accounts
@@ -81,7 +96,7 @@ All passwords are `demo1234`.
 | Artesa Qela | `artesa@studygroups.test` |
 | Sibora Berisha | `sibora@studygroups.test` |
 
-"Reset demo data" under the sidebar restores them before a demo.
+Each browser tab remembers its own login, so you can be two students at once by using two tabs. "Log out" in the sidebar switches account in the same tab, and "Reset demo data" restores the original accounts, groups and notifications before a demo.
 
 ## Saved data format
 
@@ -117,15 +132,4 @@ Everything is one JSON object under the `localStorage` key `studygroups-v1`. `Da
 
 How loading works: students first, then courses, then each group through `GroupFactory.restore()` (which adds the members back and attaches them as observers), then `nextGroupId`. Observers themselves are never saved. Who is logged in is kept separately in `sessionStorage` (`studygroups-current-student`), so two tabs can be two different students.
 
-**For the demo data:** passwords must be stored as a hash, never as `demo1234`. `demoData()` is `async`, so build each student like this:
-
-```js
-import { AuthService } from '../services/AuthService.js';
-
-const salt = AuthService.newSalt();
-const student = { id: 1, name: 'Era Saqipi', email: 'era@studygroups.test',
-                  salt, passwordHash: await AuthService.hashPassword('demo1234', salt),
-                  notifications: [] };
-```
-
-Session times in the demo data should be in the future, counted from today (for example `new Date(Date.now() + 2 * 86400000).toISOString()`), so they still show as upcoming on the day we present.
+**How the demo data is built** (`js/data/demoData.js`): every demo password is stored only as a salted PBKDF2 hash made with `AuthService.hashPassword()`, never as `demo1234`. Session times are counted from today, so they always show as upcoming on the day we present.
