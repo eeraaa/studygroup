@@ -1,15 +1,17 @@
 
 import { StudyGroup, FACTORY_KEY } from '../domain/StudyGroup.js';
 import { Course } from '../domain/Course.js';
+import { LoggingObserver } from '../observers/LoggingObserver.js';
 
 /**
  * Simple Factory: the only place a StudyGroup is created.
  * Owner: Dea.
  *
- * Creates new groups and restores saved groups.
+ * Creates new groups, restores saved groups, and attaches a logger.
  */
 export class GroupFactory {
   #nextId = 1;
+  #logger = new LoggingObserver();
 
   /**
    * Validates and creates a new study group.
@@ -32,6 +34,8 @@ export class GroupFactory {
     });
 
     group.addMember(organiser);
+    group.attach(this.#logger);
+
     this.#nextId++;
 
     return group;
@@ -52,7 +56,7 @@ export class GroupFactory {
    * @param {object|null} logger Optional LoggingObserver.
    * @returns {StudyGroup}
    */
-  restore(savedGroup, findStudent, findCourse, logger = null) {
+  restore(savedGroup, findStudent, findCourse, logger = this.#logger) {
     if (!savedGroup || typeof savedGroup !== 'object') {
       throw new Error('Invalid saved group data.');
     }
@@ -120,11 +124,7 @@ export class GroupFactory {
         throw new Error('Invalid saved session.');
       }
 
-      group.restoreSession(
-        FACTORY_KEY,
-        start,
-        session.location
-      );
+      group.restoreSession(FACTORY_KEY, start, session.location);
     }
 
     // Restore closed status after restoring members.
@@ -132,10 +132,8 @@ export class GroupFactory {
       group.markClosedOnRestore(FACTORY_KEY);
     }
 
-    // Attach the logging observer when one is provided.
-    if (logger) {
-      group.attach(logger);
-    }
+    // Attach the factory's logger to restored groups too.
+    group.attach(logger ?? this.#logger);
 
     // Ensure the next new group gets an unused ID.
     this.#nextId = Math.max(this.#nextId, savedGroup.id + 1);
