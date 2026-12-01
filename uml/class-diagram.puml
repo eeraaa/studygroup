@@ -1,0 +1,223 @@
+@startuml class-diagram
+title Study Group App - Class Diagram (Part 2)
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam monochrome true
+skinparam linetype ortho
+skinparam nodesep 60
+skinparam ranksep 70
+
+' ===================== Controller =====================
+
+class AppController <<GRASP Controller, Facade>> {
+  -store : DataStore
+  -auth : AuthService
+  -factory : GroupFactory
+  -manager : GroupManager
+  +{static} start() : AppController
+  +register(name : String, email : String, password : String) : Student
+  +login(email : String, password : String) : Student
+  +logout() : void
+  +getCurrentStudent() : Student
+  +getCourses() : List<Course>
+  +browseGroups(courseCode : String, onlyWithSpace : boolean) : List<StudyGroup>
+  +getMyGroups() : List<StudyGroup>
+  +getGroup(groupId : int) : StudyGroup
+  +createGroup(courseCode : String, name : String, maxMembers : int) : StudyGroup
+  +joinGroup(groupId : int) : StudyGroup
+  +leaveGroup(groupId : int) : StudyGroup
+  +addSession(groupId : int, start : Date, location : String) : StudySession
+  +getNotifications() : List<Notification>
+  +markAllRead() : void
+  +resetDemoData() : void
+  -requireCurrentStudent() : Student
+  -save() : void
+}
+
+' ===================== Services =====================
+
+class AuthService {
+  -students : List<Student>
+  -current : Student
+  +register(name : String, email : String, password : String) : Student
+  +login(email : String, password : String) : Student
+  +logout() : void
+  +getCurrentStudent() : Student
+  +addStudent(s : Student) : void
+  +findStudentById(id : int) : Student
+  +getAllStudents() : List<Student>
+  +{static} newSalt() : String
+  +{static} hashPassword(password : String, salt : String) : String
+}
+
+class GroupManager <<Strategy context>> {
+  -courses : List<Course>
+  -groups : List<StudyGroup>
+  +addCourse(c : Course) : void
+  +findCourse(code : String) : Course
+  +getCourses() : List<Course>
+  +createGroup(organiser : Student, c : Course, name : String, maxMembers : int) : StudyGroup
+  +addRestoredGroup(g : StudyGroup) : void
+  +getGroup(id : int) : StudyGroup
+  +getAllGroups() : List<StudyGroup>
+  +joinGroup(s : Student, groupId : int) : StudyGroup
+  +leaveGroup(s : Student, groupId : int) : StudyGroup
+  +addSession(s : Student, groupId : int, start : Date, location : String) : StudySession
+  +browseGroups(filters : GroupFilter...) : List<StudyGroup>
+  +getMyGroups(s : Student) : List<StudyGroup>
+}
+
+class GroupFactory <<Simple Factory>> {
+  -nextId : int
+  -logger : LoggingObserver
+  +createGroup(organiser : Student, c : Course, name : String, maxMembers : int) : StudyGroup
+  +restore(saved : SavedGroup, findStudent : Function, findCourse : Function) : StudyGroup
+  +getNextId() : int
+  +setNextId(value : int) : void
+  -validate(c : Course, name : String, maxMembers : int) : void
+}
+
+class DataStore {
+  +load(auth : AuthService, factory : GroupFactory, manager : GroupManager) : void
+  +save(auth : AuthService, factory : GroupFactory, manager : GroupManager) : void
+  +reset() : void
+  +getLoggedInId() : int
+  +setLoggedInId(id : int) : void
+  +clearLoggedIn() : void
+  -readSaved() : SavedData
+  -readDemo() : SavedData
+}
+note bottom of DataStore
+  All data: localStorage ("studygroups-v1")
+  Logged-in student: sessionStorage (one per tab)
+end note
+
+' ===================== Domain =====================
+
+class StudyGroup <<Observer subject>> {
+  -id : int
+  -name : String
+  -maxMembers : int
+  -closed : boolean
+  +addMember(s : Student) : void
+  +removeMember(s : Student) : void
+  +addSession(by : Student, start : Date, location : String) : StudySession
+  +attach(o : GroupObserver) : void
+  +detach(o : GroupObserver) : void
+  +isMember(s : Student) : boolean
+  +isOrganiser(s : Student) : boolean
+  +isFull() : boolean
+  +isClosed() : boolean
+  +upcomingSessions() : List<StudySession>
+  +restoreSession(key : Symbol, start : Date, location : String) : void
+  +markClosedOnRestore(key : Symbol) : void
+  -close() : void
+  -notifyObservers(message : String) : void
+}
+note left of StudyGroup
+  The constructor needs FACTORY_KEY,
+  so only GroupFactory can create a group.
+end note
+
+class Student {
+  -id : int
+  -name : String
+  -email : String
+  -salt : String
+  -passwordHash : String
+  +update(group : StudyGroup, message : String) : void
+  +getNotifications() : List<Notification>
+  +getUnreadCount() : int
+  +markAllRead() : void
+}
+
+class Notification <<datatype>> {
+  +groupId : int
+  +groupName : String
+  +message : String
+  +at : Date
+  +read : boolean
+}
+
+class StudySession {
+  -start : Date
+  -location : String
+}
+
+class Course {
+  -code : String
+  -title : String
+}
+
+' ===================== Observer =====================
+
+interface GroupObserver <<Observer>> {
+  +update(group : StudyGroup, message : String) : void
+}
+
+class LoggingObserver {
+  -entries : List<String>
+  +update(group : StudyGroup, message : String) : void
+}
+
+' ===================== Strategy =====================
+
+interface GroupFilter <<Strategy>> {
+  +matches(g : StudyGroup) : boolean
+}
+
+class CourseFilter {
+  -course : Course
+  +matches(g : StudyGroup) : boolean
+}
+
+class HasSpaceFilter {
+  +matches(g : StudyGroup) : boolean
+}
+
+class DayFilter {
+  -weekday : int
+  +matches(g : StudyGroup) : boolean
+}
+
+' ===================== Relationships =====================
+
+AppController --> "1" AuthService : auth
+AppController --> "1" GroupManager : manager
+AppController --> "1" GroupFactory : factory
+AppController --> "1" DataStore : store
+AppController ..> CourseFilter : <<create>>
+AppController ..> HasSpaceFilter : <<create>>
+
+AuthService --> "1" DataStore : store
+AuthService --> "0..*" Student : students
+AuthService --> "0..1" Student : current
+
+GroupManager --> "1" GroupFactory : factory
+GroupManager --> "0..*" Course : courses
+GroupManager --> "0..*" StudyGroup : groups
+GroupManager ..> GroupFilter : uses
+
+GroupFactory ..> StudyGroup : <<create>>
+GroupFactory --> "1" LoggingObserver : logger
+
+DataStore ..> GroupFactory : restore()
+
+StudyGroup "0..*" --> "1" Course : course
+StudyGroup "0..*" --> "1" Student : organiser
+StudyGroup "0..*" --> "0..*" Student : members
+StudyGroup "1" *-- "0..*" StudySession : sessions
+StudyGroup --> "0..*" GroupObserver : observers
+
+Student "1" *-- "0..*" Notification : notifications
+
+Student ..|> GroupObserver
+LoggingObserver ..|> GroupObserver
+
+CourseFilter ..|> GroupFilter
+HasSpaceFilter ..|> GroupFilter
+DayFilter ..|> GroupFilter
+CourseFilter --> "1" Course : course
+
+@enduml

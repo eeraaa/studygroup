@@ -48,6 +48,7 @@ js/observers/LoggingObserver.js     Era
 js/filters/*.js                     Artesa  Strategy
 js/data/DataStore.js                Sibora  Save and load (localStorage)
 js/data/demoData.js                 Artesa  Demo accounts, groups, sessions, notifications
+uml/*.puml                          PlantUML class diagram and sequence diagrams 1-5
 ```
 
 Every class already exists as a stub with the agreed method names. A method that is not written yet throws `Not implemented yet: Class.method (Owner)`, so you can see at once what is missing and whose it is.

@@ -1,0 +1,76 @@
+@startuml sequence-1-create-group
+title Sequence 1 - Create a study group (Simple Factory)
+
+skinparam shadowing false
+skinparam monochrome true
+autonumber
+
+actor Student
+participant AppController
+participant AuthService
+participant GroupManager
+participant GroupFactory <<Simple Factory>>
+participant DataStore
+
+Student -> AppController : createGroup(courseCode, name, maxMembers)
+activate AppController
+
+AppController -> AuthService : getCurrentStudent()
+activate AuthService
+AuthService --> AppController : organiser
+deactivate AuthService
+
+AppController -> GroupManager : findCourse(courseCode)
+activate GroupManager
+GroupManager --> AppController : course (or null)
+deactivate GroupManager
+
+alt course not found
+  AppController --> Student : error "Please select a valid course."
+else course found
+  AppController -> GroupManager : createGroup(organiser, course, name, maxMembers)
+  activate GroupManager
+
+  GroupManager -> GroupFactory : createGroup(organiser, course, name, maxMembers)
+  activate GroupFactory
+
+  GroupFactory -> GroupFactory : validate(course, name, maxMembers)
+
+  alt name empty or maxMembers not between 2 and 12
+    GroupFactory --> GroupManager : error(reason)
+    GroupManager --> AppController : error(reason)
+    AppController --> Student : show error
+  else valid
+    create "g : StudyGroup" as g
+    GroupFactory -> g : new StudyGroup(FACTORY_KEY, nextId, name, course, organiser, maxMembers)
+
+    GroupFactory -> g : addMember(organiser)
+    activate g
+    g -> g : attach(organiser)
+    deactivate g
+
+    GroupFactory -> g : attach(logger)
+    note right of g
+      The factory's LoggingObserver
+      is attached to every group.
+    end note
+
+    GroupFactory -> GroupFactory : nextId++
+    GroupFactory --> GroupManager : g
+    deactivate GroupFactory
+
+    GroupManager -> GroupManager : groups.add(g)
+    GroupManager --> AppController : g
+    deactivate GroupManager
+
+    AppController -> DataStore : save(auth, factory, manager)
+    activate DataStore
+    DataStore -> DataStore : localStorage.setItem(...)
+    deactivate DataStore
+
+    AppController --> Student : open the new group's page
+  end
+end
+
+deactivate AppController
+@enduml
