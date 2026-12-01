@@ -1,13 +1,14 @@
+
 import { AuthService } from '../services/AuthService.js';
 import { GroupFactory } from '../services/GroupFactory.js';
 import { GroupManager } from '../services/GroupManager.js';
 import { DataStore } from '../data/DataStore.js';
+import { CourseFilter } from '../filters/CourseFilter.js';
+import { HasSpaceFilter } from '../filters/HasSpaceFilter.js';
 
 /**
  * The only class the pages talk to. Owner: Dea.
- *
- * Every method that changes data calls the service, then this.#store.save(...).
- * Errors are thrown as Error objects; the page catches them and shows the message.
+ * Connects the services and saves changes.
  */
 export class AppController {
   #store;
@@ -23,64 +24,158 @@ export class AppController {
   }
 
   /**
-   * Builds everything and loads the saved data (or the demo data the first time).
-   * Every page calls this once: const app = await AppController.start();
-   * @returns {Promise<AppController>}
+   * Builds the application and loads saved or demo data.
    */
   static async start() {
-    throw new Error('Not implemented yet: AppController.start (Dea)');
-    // Planned wiring:
-    // const store = new DataStore();
-    // const factory = new GroupFactory();
-    // const manager = new GroupManager(factory);
-    // const auth = new AuthService(store);
-    // await store.load({ auth, factory, manager });
-    // return new AppController(store, auth, factory, manager);
+    const store = new DataStore();
+    const factory = new GroupFactory();
+    const manager = new GroupManager(factory);
+    const auth = new AuthService(store);
+
+    await store.load({ auth, factory, manager });
+
+    return new AppController(store, auth, factory, manager);
   }
 
-  /** @returns {Promise<Student>} */
-  async register(name, email, password) { throw new Error('Not implemented yet: AppController.register (Dea)'); }
+  async register(name, email, password) {
+    const student = await this.#auth.register(name, email, password);
+    this.#save();
+    return student;
+  }
 
-  /** @returns {Promise<Student>} */
-  async login(email, password) { throw new Error('Not implemented yet: AppController.login (Dea)'); }
+  async login(email, password) {
+    return this.#auth.login(email, password);
+  }
 
-  logout() { throw new Error('Not implemented yet: AppController.logout (Dea)'); }
+  logout() {
+    this.#auth.logout();
+  }
 
-  /** @returns {Student|null} */
-  getCurrentStudent() { throw new Error('Not implemented yet: AppController.getCurrentStudent (Dea)'); }
+  getCurrentStudent() {
+    return this.#auth.getCurrentStudent();
+  }
 
-  /** @returns {Course[]} for the course list on Browse and Create */
-  getCourses() { throw new Error('Not implemented yet: AppController.getCourses (Dea)'); }
+  getCourses() {
+    return this.#manager.getCourses();
+  }
 
-  /**
-   * Builds the filters (CourseFilter, HasSpaceFilter) and passes them to GroupManager.browseGroups().
-   * @param {string} courseCode 'all' for every course
-   * @param {boolean} onlyWithSpace
-   * @returns {StudyGroup[]}
-   */
-  browseGroups(courseCode = 'all', onlyWithSpace = false) { throw new Error('Not implemented yet: AppController.browseGroups (Dea)'); }
+  browseGroups(courseCode = 'all', onlyWithSpace = false) {
+    const filters = [];
 
-  /** @returns {StudyGroup[]} the current student's groups, closed ones included */
-  getMyGroups() { throw new Error('Not implemented yet: AppController.getMyGroups (Dea)'); }
+    if (courseCode && courseCode !== 'all') {
+      const course = this.#manager.findCourse(courseCode);
 
-  /** @returns {StudyGroup} */
-  getGroup(groupId) { throw new Error('Not implemented yet: AppController.getGroup (Dea)'); }
+      if (!course) {
+        throw new Error('Course not found.');
+      }
 
-  /** @returns {StudyGroup} */
-  createGroup(courseCode, name, maxMembers) { throw new Error('Not implemented yet: AppController.createGroup (Dea)'); }
+      filters.push(new CourseFilter(course));
+    }
 
-  joinGroup(groupId) { throw new Error('Not implemented yet: AppController.joinGroup (Dea)'); }
+    if (onlyWithSpace) {
+      filters.push(new HasSpaceFilter());
+    }
 
-  leaveGroup(groupId) { throw new Error('Not implemented yet: AppController.leaveGroup (Dea)'); }
+    return this.#manager.browseGroups(...filters);
+  }
 
-  /** @returns {StudySession} */
-  addSession(groupId, start, location) { throw new Error('Not implemented yet: AppController.addSession (Dea)'); }
+  getMyGroups() {
+    const student = this.#auth.getCurrentStudent();
 
-  /** @returns {object[]} the current student's notifications, newest first */
-  getNotifications() { throw new Error('Not implemented yet: AppController.getNotifications (Dea)'); }
+    if (!student) return [];
 
-  markAllRead() { throw new Error('Not implemented yet: AppController.markAllRead (Dea)'); }
+    return this.#manager.getMyGroups(student);
+  }
 
-  /** Restores the demo data (the link under the sidebar). */
-  resetDemoData() { throw new Error('Not implemented yet: AppController.resetDemoData (Dea)'); }
+  getGroup(groupId) {
+    return this.#manager.getGroup(Number(groupId));
+  }
+
+  createGroup(courseCode, name, maxMembers) {
+    const student = this.#requireCurrentStudent();
+    const course = this.#manager.findCourse(courseCode);
+
+    if (!course) {
+      throw new Error('Please select a valid course.');
+    }
+
+    const group = this.#manager.createGroup(
+      student,
+      course,
+      name,
+      Number(maxMembers)
+    );
+
+    this.#save();
+    return group;
+  }
+
+  joinGroup(groupId) {
+    const student = this.#requireCurrentStudent();
+    const group = this.#manager.joinGroup(student, Number(groupId));
+
+    this.#save();
+    return group;
+  }
+
+  leaveGroup(groupId) {
+    const student = this.#requireCurrentStudent();
+    const group = this.#manager.leaveGroup(student, Number(groupId));
+
+    this.#save();
+    return group;
+  }
+
+  addSession(groupId, start, location) {
+    const student = this.#requireCurrentStudent();
+
+    const session = this.#manager.addSession(
+      student,
+      Number(groupId),
+      start,
+      location
+    );
+
+    this.#save();
+    return session;
+  }
+
+  getNotifications() {
+    const student = this.#auth.getCurrentStudent();
+
+    if (!student) return [];
+
+    return student.getNotifications();
+  }
+
+  markAllRead() {
+    const student = this.#auth.getCurrentStudent();
+
+    if (!student) return;
+
+    student.markAllRead();
+    this.#save();
+  }
+
+  resetDemoData() {
+    this.#store.reset();
+  }
+
+  #requireCurrentStudent() {
+    const student = this.#auth.getCurrentStudent();
+
+    if (!student) {
+      throw new Error('Please log in to continue.');
+    }
+
+    return student;
+  }
+
+  #save() {
+    this.#store.save({
+      auth: this.#auth,
+      factory: this.#factory,
+      manager: this.#manager
+    });
+  }
 }
