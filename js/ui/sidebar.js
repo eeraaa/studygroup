@@ -1,4 +1,6 @@
 
+import { AppController } from '../controller/AppController.js';
+
 const LINKS = [
   { id: 'browse', href: 'browse.html', label: 'Browse groups' },
   { id: 'my-groups', href: 'my-groups.html', label: 'My groups' },
@@ -52,6 +54,18 @@ export function renderSidebar(active) {
   const logout = document.createElement('a');
   logout.href = '../index.html';
   logout.textContent = 'Log out';
+
+  logout.addEventListener('click', async (event) => {
+    event.preventDefault();
+
+    try {
+      const app = await AppController.start();
+      app.logout();
+      window.location.href = '../index.html';
+    } catch (error) {
+      console.error('Could not log out:', error);
+    }
+  });
 
   footer.append(logout);
 
