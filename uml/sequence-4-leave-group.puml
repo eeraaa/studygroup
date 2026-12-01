@@ -1,0 +1,81 @@
+@startuml sequence-4-leave-group
+title Sequence 4 - Student leaves a group (detach and close)
+
+skinparam shadowing false
+skinparam monochrome true
+autonumber
+
+actor Student
+participant AppController
+participant AuthService
+participant GroupManager
+participant "g : StudyGroup" as g <<Observer subject>>
+participant "m : Student" as m <<GroupObserver>>
+participant "log : LoggingObserver" as log <<GroupObserver>>
+participant DataStore
+
+Student -> AppController : leaveGroup(groupId)
+activate AppController
+
+AppController -> AuthService : getCurrentStudent()
+activate AuthService
+AuthService --> AppController : student
+deactivate AuthService
+
+AppController -> GroupManager : leaveGroup(student, groupId)
+activate GroupManager
+GroupManager -> GroupManager : getGroup(groupId)
+
+alt group not found
+  GroupManager --> AppController : error "Group not found."
+  AppController --> Student : show error
+else group found
+  GroupManager -> g : removeMember(student)
+  activate g
+
+  alt student is not a member
+    g --> GroupManager : error "You are not a member of this group."
+    GroupManager --> AppController : error(reason)
+    AppController --> Student : show error
+  else ok
+    g -> g : members.remove(student)
+    g -> g : detach(student)
+
+    opt student is the organiser
+      g -> g : close()
+      note right of g : closed = true
+
+      g -> g : notifyObservers("Group closed: the organiser left the group.")
+
+      loop for each remaining observer (the organiser is already detached)
+        g -> m : update(g, message)
+        activate m
+        m -> m : notifications.add(...)
+        deactivate m
+
+        g -> log : update(g, message)
+        activate log
+        log -> log : console.info(...)
+        deactivate log
+      end
+    end
+
+    g --> GroupManager
+    deactivate g
+    GroupManager --> AppController : g
+    deactivate GroupManager
+
+    AppController -> DataStore : save(auth, factory, manager)
+    activate DataStore
+    deactivate DataStore
+
+    alt the student was the organiser
+      AppController --> Student : group closed, go to My groups
+    else a normal member
+      AppController --> Student : "You left the group"
+    end
+  end
+end
+
+deactivate AppController
+@enduml

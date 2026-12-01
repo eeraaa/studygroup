@@ -1,0 +1,78 @@
+@startuml sequence-3-add-session
+title Sequence 3 - Organiser adds a session (Observer)
+
+skinparam shadowing false
+skinparam monochrome true
+autonumber
+
+actor Organiser
+participant AppController
+participant AuthService
+participant GroupManager
+participant "g : StudyGroup" as g <<Observer subject>>
+participant "m : Student" as m <<GroupObserver>>
+participant "log : LoggingObserver" as log <<GroupObserver>>
+participant DataStore
+
+Organiser -> AppController : addSession(groupId, start, location)
+activate AppController
+
+AppController -> AuthService : getCurrentStudent()
+activate AuthService
+AuthService --> AppController : organiser
+deactivate AuthService
+
+AppController -> GroupManager : addSession(organiser, groupId, start, location)
+activate GroupManager
+GroupManager -> GroupManager : getGroup(groupId)
+
+alt group not found
+  GroupManager --> AppController : error "Group not found."
+  AppController --> Organiser : show error
+else group found
+  GroupManager -> g : addSession(organiser, start, location)
+  activate g
+
+  alt not the organiser, group closed, no valid date, start not in the future or no location
+    g --> GroupManager : error(reason)
+    GroupManager --> AppController : error(reason)
+    AppController --> Organiser : show error
+  else ok
+    create participant "s : StudySession" as s
+    g -> s : new StudySession(start, location)
+    g -> g : sessions.add(s), sort by start
+    g -> g : notifyObservers("New session on " + start + " · " + location)
+
+    loop for each observer in observers (members such as m, and the logger)
+      g -> m : update(g, message)
+      activate m
+      m -> m : notifications.add({groupId, groupName, message, at, read: false})
+      deactivate m
+
+      g -> log : update(g, message)
+      activate log
+      log -> log : console.info(time, group name, message)
+      deactivate log
+    end
+
+    note right of g
+      StudyGroup only calls update() on the
+      GroupObserver interface. It does not know
+      whether the observer is a Student or a logger.
+    end note
+
+    g --> GroupManager : s
+    deactivate g
+    GroupManager --> AppController : s
+    deactivate GroupManager
+
+    AppController -> DataStore : save(auth, factory, manager)
+    activate DataStore
+    deactivate DataStore
+
+    AppController --> Organiser : show the new session
+  end
+end
+
+deactivate AppController
+@enduml

@@ -1,0 +1,111 @@
+@startuml sequence-2-browse-and-join
+title Sequence 2 - Browse and join a group (Strategy)
+
+skinparam shadowing false
+skinparam monochrome true
+autonumber
+
+actor Student
+participant AppController
+participant AuthService
+participant GroupManager <<Strategy context>>
+participant "g : StudyGroup" as g
+participant DataStore
+
+== Browse (Strategy) ==
+
+Student -> AppController : browseGroups(courseCode, onlyWithSpace)
+activate AppController
+
+opt courseCode is not "all"
+  AppController -> GroupManager : findCourse(courseCode)
+  activate GroupManager
+  GroupManager --> AppController : course (or null)
+  deactivate GroupManager
+
+  break course not found
+    AppController --> Student : error "Course not found."
+  end
+  create participant "f1 : CourseFilter" as f1
+  AppController -> f1 : new CourseFilter(course)
+end
+
+opt onlyWithSpace is true
+  create participant "f2 : HasSpaceFilter" as f2
+  AppController -> f2 : new HasSpaceFilter()
+end
+
+AppController -> GroupManager : browseGroups(...filters)
+note right of AppController
+  filters = the filters created above
+  (none, f1, f2 or both)
+end note
+activate GroupManager
+
+loop for each group that is not closed
+  GroupManager -> f1 : matches(group)
+  activate f1
+  f1 --> GroupManager : true / false
+  deactivate f1
+
+  GroupManager -> f2 : matches(group)
+  activate f2
+  f2 --> GroupManager : true / false
+  deactivate f2
+
+  note right of GroupManager
+    filters.every(f => f.matches(group)):
+    a group is kept only if every filter
+    says true. GroupManager only knows
+    the GroupFilter interface.
+  end note
+end
+
+GroupManager --> AppController : matching groups
+deactivate GroupManager
+AppController --> Student : show list
+deactivate AppController
+
+== Join ==
+
+Student -> AppController : joinGroup(groupId)
+activate AppController
+
+AppController -> AuthService : getCurrentStudent()
+activate AuthService
+AuthService --> AppController : student
+deactivate AuthService
+
+AppController -> GroupManager : joinGroup(student, groupId)
+activate GroupManager
+GroupManager -> GroupManager : getGroup(groupId)
+
+alt group not found
+  GroupManager --> AppController : error "Group not found."
+  AppController --> Student : show error
+else group found
+  GroupManager -> g : addMember(student)
+  activate g
+
+  alt closed, already a member or full
+    g --> GroupManager : error(reason)
+    GroupManager --> AppController : error(reason)
+    AppController --> Student : show error
+  else ok
+    g -> g : members.add(student)
+    g -> g : attach(student)
+    g --> GroupManager
+    deactivate g
+    GroupManager --> AppController : g
+    deactivate GroupManager
+
+    AppController -> DataStore : save(auth, factory, manager)
+    activate DataStore
+    deactivate DataStore
+
+    AppController --> Student : "You joined the group"
+  end
+end
+
+deactivate AppController
+@enduml

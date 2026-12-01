@@ -1,0 +1,104 @@
+@startuml sequence-5-load-page
+title Sequence 5 - Opening a page: load saved data (Simple Factory restore)
+
+skinparam shadowing false
+skinparam monochrome true
+autonumber
+
+actor Student
+participant Page
+participant AppController
+
+Student -> Page : open a page
+activate Page
+Page -> AppController : start()
+activate AppController
+
+create participant DataStore
+AppController -> DataStore : new DataStore()
+create participant GroupFactory <<Simple Factory>>
+AppController -> GroupFactory : new GroupFactory()
+create participant GroupManager
+AppController -> GroupManager : new GroupManager(factory)
+create participant AuthService
+AppController -> AuthService : new AuthService(store)
+
+AppController -> DataStore : load(auth, factory, manager)
+activate DataStore
+DataStore -> DataStore : readSaved() from localStorage
+
+opt nothing saved yet (first run or after Reset demo data)
+  DataStore -> DataStore : readDemo()
+end
+
+loop for each saved student
+  DataStore -> AuthService : addStudent(new Student(...))
+end
+
+loop for each saved course
+  DataStore -> GroupManager : addCourse(new Course(code, title))
+end
+
+loop for each saved group
+  DataStore -> GroupFactory : restore(savedGroup, findStudent, findCourse)
+  activate GroupFactory
+  create participant "g : StudyGroup" as g
+  GroupFactory -> g : new StudyGroup(FACTORY_KEY, ...)
+
+  loop for each memberId
+    GroupFactory -> g : addMember(member)
+    activate g
+    g -> g : attach(member)
+    deactivate g
+  end
+
+  loop for each saved session
+    GroupFactory -> g : restoreSession(FACTORY_KEY, start, location)
+  end
+
+  opt saved as closed
+    GroupFactory -> g : markClosedOnRestore(FACTORY_KEY)
+  end
+
+  GroupFactory -> g : attach(logger)
+  GroupFactory --> DataStore : g
+  deactivate GroupFactory
+
+  DataStore -> GroupManager : addRestoredGroup(g)
+end
+
+note right of GroupFactory
+  Observers are not saved. They are attached
+  again on every load, so members keep getting
+  notifications after a page reload.
+end note
+
+DataStore -> GroupFactory : setNextId(max(nextId, nextGroupId))
+
+opt first run
+  DataStore -> DataStore : save(auth, factory, manager)
+end
+
+DataStore --> AppController
+deactivate DataStore
+AppController --> Page : app
+deactivate AppController
+
+Page -> AppController : getCurrentStudent()
+activate AppController
+AppController -> AuthService : getCurrentStudent()
+activate AuthService
+AuthService -> DataStore : getLoggedInId() from sessionStorage
+AuthService --> AppController : student (or null)
+deactivate AuthService
+AppController --> Page : student (or null)
+deactivate AppController
+
+alt no one is logged in
+  Page --> Student : go to the login page
+else logged in
+  Page --> Student : show the page with this student's data
+end
+
+deactivate Page
+@enduml
