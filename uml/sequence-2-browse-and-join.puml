@@ -42,7 +42,7 @@ note right of AppController
 end note
 activate GroupManager
 
-loop for each group that is not closed (stops at the first filter that says false)
+loop for each group that is not closed
   GroupManager -> f1 : matches(group)
   activate f1
   f1 --> GroupManager : true / false

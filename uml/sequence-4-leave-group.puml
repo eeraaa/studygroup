@@ -55,6 +55,7 @@ else group found
 
         g -> log : update(g, message)
         activate log
+        log -> log : console.info(...)
         deactivate log
       end
     end
